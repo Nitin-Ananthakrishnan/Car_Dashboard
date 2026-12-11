@@ -10,7 +10,7 @@ function sendData() {
         right: document.getElementById('right').value
     };
     // Firebase REST API URL
-    fetch('https://YOUR_PROJECT.firebaseio.com/dashboard.json', {
+    fetch('https://console.firebase.google.com/project/car-dashboard-7465b/database/car-dashboard-7465b-default-rtdb/data/~2F', {
         method: 'PUT',
         body: JSON.stringify(data)
     });
