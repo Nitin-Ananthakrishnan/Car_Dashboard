@@ -1,0 +1,18 @@
+<!-- index.html -->
+<input id="left" placeholder="Left Text">
+<input id="right" placeholder="Right Text">
+<button onclick="sendData()">Update Dashboard</button>
+
+<script>
+function sendData() {
+    let data = {
+        left: document.getElementById('left').value,
+        right: document.getElementById('right').value
+    };
+    // Firebase REST API URL
+    fetch('https://YOUR_PROJECT.firebaseio.com/dashboard.json', {
+        method: 'PUT',
+        body: JSON.stringify(data)
+    });
+}
+</script>
