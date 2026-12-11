@@ -1,18 +1,21 @@
-<!-- index.html -->
-<input id="left" placeholder="Left Text">
-<input id="right" placeholder="Right Text">
-<button onclick="sendData()">Update Dashboard</button>
+<!DOCTYPE html>
+<html>
+<body>
+    <input id="l" placeholder="Left Text">
+    <input id="r" placeholder="Right Text">
+    <button onclick="update()">Send to Car</button>
 
-<script>
-function sendData() {
-    let data = {
-        left: document.getElementById('left').value,
-        right: document.getElementById('right').value
-    };
-    // Firebase REST API URL
-    fetch('https://console.firebase.google.com/project/car-dashboard-7465b/database/car-dashboard-7465b-default-rtdb/data/~2F', {
-        method: 'PUT',
-        body: JSON.stringify(data)
-    });
-}
-</script>
+    <script>
+    function update() {
+        let data = {
+            left: document.getElementById('l').value,
+            Right: document.getElementById('r').value
+        };
+        fetch('https://car-dashboard-7465b-default-rtdb.firebaseio.com/.json', {
+            method: 'PATCH', // PATCH only updates the fields you send
+            body: JSON.stringify(data)
+        });
+    }
+    </script>
+</body>
+</html>
