@@ -1,20 +1,19 @@
 <!DOCTYPE html>
 <html>
 <body>
-    <div id="pairingSection">
-        <input id="otpInput" type="number" placeholder="Enter OTP from Car">
-        <button onclick="verify()">Verify</button>
-    </div>
+   <div id="pairing-section">
+    <input id="otpInput" type="number" placeholder="Enter OTP from Car">
+    <button onclick="verify()">Verify</button>
+</div>
 
-    <!-- This section is hidden until verified -->
-    <div id="dashboardSection" style="display:none;">
-        <h3>Dashboard Controls</h3>
-        <input id="l" placeholder="Left Text">
-        <input id="r" placeholder="Right Text">
-        <button onclick="updateDashboard()">Update Car UI</button>
-    </div>
+<div id="control-section" style="display:none;">
+    <h3>Car Dashboard Controller</h3>
+    <input id="leftText" placeholder="System Alert (Left)">
+    <input id="rightText" placeholder="Match Score (Right)">
+    <button onclick="updateDisplay()">Update UI</button>
+</div>
 
-    <script>
+<script>
     const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
 
     async function verify() {
@@ -31,13 +30,14 @@
         }
     }
 
-    function updateDashboard() {
+    function updateDisplay() {
+        let payload = {
+            left: document.getElementById('leftText').value,
+            Right: document.getElementById('rightText').value
+        };
         fetch(url, {
             method: 'PATCH',
-            body: JSON.stringify({
-                left: document.getElementById('l').value,
-                Right: document.getElementById('r').value
-            })
+            body: JSON.stringify(payload)
         });
     }
     </script>
