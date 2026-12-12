@@ -1,19 +1,31 @@
 <!DOCTYPE html>
 <html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: sans-serif; padding: 20px; text-align: center; background: #0F172A; color: white; }
+        input { display: block; width: 80%; margin: 10px auto; padding: 10px; border-radius: 5px; border: none; }
+        button { padding: 10px 20px; background: #38BDF8; border: none; border-radius: 5px; color: white; font-weight: bold; }
+        .hidden { display: none; }
+    </style>
+</head>
 <body>
-   <div id="pairing-section">
-    <input id="otpInput" type="number" placeholder="Enter OTP from Car">
-    <button onclick="verify()">Verify</button>
-</div>
+    <!-- Pairing Section -->
+    <div id="pairing-section">
+        <h2>Enter OTP from Car</h2>
+        <input id="otpInput" type="number" placeholder="6-digit OTP">
+        <button onclick="verify()">Connect Dashboard</button>
+    </div>
 
-<div id="control-section" style="display:none;">
-    <h3>Car Dashboard Controller</h3>
-    <input id="leftText" placeholder="System Alert (Left)">
-    <input id="rightText" placeholder="Match Score (Right)">
-    <button onclick="updateDisplay()">Update UI</button>
-</div>
+    <!-- Control Section (Hidden by default) -->
+    <div id="control-section" class="hidden">
+        <h2>Dashboard Controls</h2>
+        <input id="leftText" placeholder="System Alert (Left)">
+        <input id="rightText" placeholder="Match Score (Right)">
+        <button onclick="updateDisplay()">Update Dashboard</button>
+    </div>
 
-<script>
+    <script>
     const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
 
     async function verify() {
@@ -22,23 +34,24 @@
         const data = await response.json();
 
         if (userOtp === data.otp) {
+            // Update pairing status to true
             await fetch(url, { method: 'PATCH', body: JSON.stringify({ isVerified: true }) });
-            document.getElementById('pairingSection').style.display = 'none';
-            document.getElementById('dashboardSection').style.display = 'block';
+            
+            // Switch UI
+            document.getElementById('pairing-section').style.display = 'none';
+            document.getElementById('control-section').style.display = 'block';
         } else {
             alert("Incorrect OTP!");
         }
     }
 
-    function updateDisplay() {
-        let payload = {
+    async function updateDisplay() {
+        const payload = {
             left: document.getElementById('leftText').value,
             Right: document.getElementById('rightText').value
         };
-        fetch(url, {
-            method: 'PATCH',
-            body: JSON.stringify(payload)
-        });
+        await fetch(url, { method: 'PATCH', body: JSON.stringify(payload) });
+        alert("Dashboard Updated!");
     }
     </script>
 </body>
