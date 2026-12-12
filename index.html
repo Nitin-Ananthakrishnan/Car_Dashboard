@@ -1,31 +1,35 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Dashboard Control</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; text-align: center; background: #0F172A; color: white; }
-        input { display: block; width: 80%; margin: 10px auto; padding: 10px; border-radius: 5px; border: none; }
-        button { padding: 10px 20px; background: #38BDF8; border: none; border-radius: 5px; color: white; font-weight: bold; }
-        .hidden { display: none; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .card { background: #1e293b; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); width: 90%; max-width: 400px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: none; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #38bdf8; border: none; border-radius: 6px; color: #0f172a; font-weight: bold; cursor: pointer; }
+        #control-section { display: none; }
     </style>
 </head>
 <body>
-    <!-- Pairing Section -->
+
+<div class="card">
     <div id="pairing-section">
-        <h2>Enter OTP from Car</h2>
-        <input id="otpInput" type="number" placeholder="6-digit OTP">
-        <button onclick="verify()">Connect Dashboard</button>
+        <h3>Pairing Required</h3>
+        <input id="otpInput" type="number" placeholder="Enter 6-digit OTP from Car">
+        <button onclick="verify()">Verify Pairing</button>
     </div>
 
-    <!-- Control Section (Hidden by default) -->
-    <div id="control-section" class="hidden">
-        <h2>Dashboard Controls</h2>
+    <div id="control-section">
+        <h3>Dashboard Controls</h3>
         <input id="leftText" placeholder="System Alert (Left)">
         <input id="rightText" placeholder="Match Score (Right)">
         <button onclick="updateDisplay()">Update Dashboard</button>
     </div>
+</div>
 
-    <script>
+<script>
     const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
 
     async function verify() {
@@ -34,25 +38,23 @@
         const data = await response.json();
 
         if (userOtp === data.otp) {
-            // Update pairing status to true
-            await fetch(url, { method: 'PATCH', body: JSON.stringify({ isVerified: true }) });
-            
-            // Switch UI
+            fetch(url, { method: 'PATCH', body: JSON.stringify({ isVerified: true }) });
             document.getElementById('pairing-section').style.display = 'none';
             document.getElementById('control-section').style.display = 'block';
         } else {
-            alert("Incorrect OTP!");
+            alert("Invalid OTP! Try again.");
         }
     }
 
-    async function updateDisplay() {
+    function updateDisplay() {
         const payload = {
             left: document.getElementById('leftText').value,
             Right: document.getElementById('rightText').value
         };
-        await fetch(url, { method: 'PATCH', body: JSON.stringify(payload) });
+        fetch(url, { method: 'PATCH', body: JSON.stringify(payload) });
         alert("Dashboard Updated!");
     }
-    </script>
+</script>
+
 </body>
 </html>
