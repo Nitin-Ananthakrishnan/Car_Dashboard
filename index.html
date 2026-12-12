@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html>
-<head>
-    <title>Car Pairing</title>
-    <style>body { font-family: sans-serif; text-align: center; padding: 50px; }</style>
-</head>
 <body>
-    <h2>Car Dashboard Pairing</h2>
-    <input id="otpInput" type="number" placeholder="Enter OTP from Car">
-    <button onclick="verify()">Verify</button>
-    <p id="status"></p>
+    <div id="pairingSection">
+        <input id="otpInput" type="number" placeholder="Enter OTP from Car">
+        <button onclick="verify()">Verify</button>
+    </div>
+
+    <!-- This section is hidden until verified -->
+    <div id="dashboardSection" style="display:none;">
+        <h3>Dashboard Controls</h3>
+        <input id="l" placeholder="Left Text">
+        <input id="r" placeholder="Right Text">
+        <button onclick="updateDashboard()">Update Car UI</button>
+    </div>
 
     <script>
     const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
@@ -19,15 +23,22 @@
         const data = await response.json();
 
         if (userOtp === data.otp) {
-            // Success! Update Firebase to verified
-            fetch(url, {
-                method: 'PATCH',
-                body: JSON.stringify({ isVerified: true })
-            });
-            document.getElementById('status').innerText = "Pairing Successful!";
+            await fetch(url, { method: 'PATCH', body: JSON.stringify({ isVerified: true }) });
+            document.getElementById('pairingSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'block';
         } else {
             alert("Incorrect OTP!");
         }
+    }
+
+    function updateDashboard() {
+        fetch(url, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                left: document.getElementById('l').value,
+                Right: document.getElementById('r').value
+            })
+        });
     }
     </script>
 </body>
