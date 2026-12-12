@@ -1,20 +1,33 @@
 <!DOCTYPE html>
 <html>
+<head>
+    <title>Car Pairing</title>
+    <style>body { font-family: sans-serif; text-align: center; padding: 50px; }</style>
+</head>
 <body>
-    <input id="l" placeholder="Left Text">
-    <input id="r" placeholder="Right Text">
-    <button onclick="update()">Send to Car</button>
+    <h2>Car Dashboard Pairing</h2>
+    <input id="otpInput" type="number" placeholder="Enter OTP from Car">
+    <button onclick="verify()">Verify</button>
+    <p id="status"></p>
 
     <script>
-    function update() {
-        let data = {
-            left: document.getElementById('l').value,
-            Right: document.getElementById('r').value
-        };
-        fetch('https://car-dashboard-7465b-default-rtdb.firebaseio.com/.json', {
-            method: 'PATCH', // PATCH only updates the fields you send
-            body: JSON.stringify(data)
-        });
+    const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
+
+    async function verify() {
+        const userOtp = document.getElementById('otpInput').value;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (userOtp === data.otp) {
+            // Success! Update Firebase to verified
+            fetch(url, {
+                method: 'PATCH',
+                body: JSON.stringify({ isVerified: true })
+            });
+            document.getElementById('status').innerText = "Pairing Successful!";
+        } else {
+            alert("Incorrect OTP!");
+        }
     }
     </script>
 </body>
