@@ -1,92 +1,60 @@
-import QtQuick 2.15
-import QtPositioning
-import QtLocation
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Car Dashboard Pairing & Navigation</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+        input { margin: 5px; padding: 8px; width: 220px; }
+        button { padding: 10px 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="pairingSection">
+        <h2>Enter Dashboard OTP</h2>
+        <input id="otpInput" type="number" placeholder="Enter 4-Digit OTP"><br>
+        <button onclick="verify()">Pair Vehicle</button>
+    </div>
 
-Rectangle {
-    id: rightScreen
-    // ... your anchors ...
+    <div id="dashboardSection" style="display:none;">
+        <h2>Vehicle Control & Navigation</h2>
+        <input id="l" placeholder="Left Display Text"><br>
+        <input id="r" placeholder="Right Display Text"><br>
+        <h3>Set Navigation Destination</h3>
+        <input id="destLat" type="number" step="any" placeholder="Destination Latitude (e.g. 10.90)"><br>
+        <input id="destLon" type="number" step="any" placeholder="Destination Longitude (e.g. 76.92)"><br>
+        <button onclick="updateData()">Send to Vehicle</button>
+    </div>
 
-    Plugin {
-        id: mapPlugin
-        name: "osm"
-        PluginParameter { name: "osm.useragent"; value: "AutomotiveNavigationCluster/1.0" }
-        PluginParameter { name: "osm.mapping.providerserial"; value: "1" }
-    }
+    <script>
+    const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
 
-    // 1. The Route Model engine
-    RouteModel {
-        id: routeModel
-        plugin: mapPlugin
-        query: RouteQuery {
-            id: routeQuery
-        }
-        autoUpdate: true
-    }
+    async function verify() {
+        const userOtp = document.getElementById('otpInput').value;
+        const res = await fetch(url);
+        const data = await res.json();
 
-    Map {
-        id: map
-        anchors.fill: parent
-        plugin: mapPlugin
-        center: QtPositioning.coordinate(10.8854855, 76.9082626) // Vehicle Starting Location
-        zoomLevel: 15
-
-        // 2. Visual polyline route overlay
-        MapItemView {
-            model: routeModel
-            delegate: MapRoute {
-                route: routeData
-                line.color: "#1A73E8"
-                line.width: 6
-                smooth: true
-            }
-        }
-
-        // 3. Ego Vehicle Location Puck
-        MapQuickItem {
-            id: vehiclePuck
-            coordinate: QtPositioning.coordinate(10.8854855, 76.9082626)
-            anchorPoint.x: sourceItem.width / 2
-            anchorPoint.y: sourceItem.height / 2
-            sourceItem: Rectangle {
-                width: 22; height: 22
-                color: "#1A73E8"
-                radius: 11
-                border.color: "white"
-                border.width: 3
-            }
-        }
-
-        // 4. Destination Marker (Visual Pin)
-        MapQuickItem {
-            id: destMarker
-            coordinate: QtPositioning.coordinate(messenger.destLat, messenger.destLon)
-            anchorPoint.x: sourceItem.width / 2
-            anchorPoint.y: sourceItem.height
-            visible: messenger.destLat !== 0.0 && messenger.destLon !== 0.0
-            sourceItem: Rectangle {
-                width: 20; height: 20
-                color: "#EF4444"
-                radius: 10
-                border.color: "white"
-                border.width: 2
-            }
+        if (userOtp === data.otp) {
+            await fetch(url, { method: 'PATCH', body: JSON.stringify({ isVerified: true }) });
+            document.getElementById('pairingSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'block';
+        } else {
+            alert("Incorrect OTP!");
         }
     }
 
-    // 5. Watch for cloud destination updates and calculate route
-    Connections {
-        target: messenger
-        function onDestinationChanged() {
-            if (messenger.destLat !== 0.0 && messenger.destLon !== 0.0) {
-                routeQuery.clearWaypoints();
-                // Start: Current vehicle GPS position
-                routeQuery.addWaypoint(QtPositioning.coordinate(10.8854855, 76.9082626));
-                // End: Cloud-dispatched target
-                routeQuery.addWaypoint(QtPositioning.coordinate(messenger.destLat, messenger.destLon));
-                routeModel.update();
-            }
-        }
-    }
+    function updateData() {
+        const payload = {
+            left: document.getElementById('l').value,
+            Right: document.getElementById('r').value,
+            destLat: parseFloat(document.getElementById('destLat').value) || 0.0,
+            destLon: parseFloat(document.getElementById('destLon').value) || 0.0
+        };
 
-    // ... rest of your buttons and overlays ...
-}
+        fetch(url, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+        }).then(() => alert("Dispatched to Dashboard!"));
+    }
+    </script>
+</body>
+</html>
