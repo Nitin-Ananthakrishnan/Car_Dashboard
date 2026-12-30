@@ -1,59 +1,92 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Car Dashboard Control</title>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #FFFFFF; color: black; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-        .card { background: #FFFFFF; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); width: 90%; max-width: 400px; }
-        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 1px solid black;; box-sizing: border-box; }
-        button { width: 100%; padding: 12px; background: #FFFFFF; border: 1px solid black;; border-radius: 6px; color: #0f172a; font-weight: bold; cursor: pointer; }
-        #control-section { display: none; }
-    </style>
-</head>
-<body>
+import QtQuick 2.15
+import QtPositioning
+import QtLocation
 
-<div class="card">
-    <div id="pairing-section">
-        <h3>Pairing Required</h3>
-        <input id="otpInput" type="number" placeholder="Enter OTP">
-        <button onclick="verify()">Verify</button>
-    </div>
+Rectangle {
+    id: rightScreen
+    // ... your anchors ...
 
-    <div id="control-section">
-        <h3>Dashboard Controls</h3>
-        <input id="leftText" placeholder="System Alert (Left)">
-        <input id="rightText" placeholder="Match Score (Right)">
-        <button onclick="updateDisplay()">Update</button>
-    </div>
-</div>
+    Plugin {
+        id: mapPlugin
+        name: "osm"
+        PluginParameter { name: "osm.useragent"; value: "AutomotiveNavigationCluster/1.0" }
+        PluginParameter { name: "osm.mapping.providerserial"; value: "1" }
+    }
 
-<script>
-    const url = "https://car-dashboard-7465b-default-rtdb.firebaseio.com/pairing.json";
+    // 1. The Route Model engine
+    RouteModel {
+        id: routeModel
+        plugin: mapPlugin
+        query: RouteQuery {
+            id: routeQuery
+        }
+        autoUpdate: true
+    }
 
-    async function verify() {
-        const userOtp = document.getElementById('otpInput').value;
-        const response = await fetch(url);
-        const data = await response.json();
+    Map {
+        id: map
+        anchors.fill: parent
+        plugin: mapPlugin
+        center: QtPositioning.coordinate(10.8854855, 76.9082626) // Vehicle Starting Location
+        zoomLevel: 15
 
-        if (userOtp === data.otp) {
-            fetch(url, { method: 'PATCH', body: JSON.stringify({ isVerified: true }) });
-            document.getElementById('pairing-section').style.display = 'none';
-            document.getElementById('control-section').style.display = 'block';
-        } else {
-            alert("Invalid OTP! Try again.");
+        // 2. Visual polyline route overlay
+        MapItemView {
+            model: routeModel
+            delegate: MapRoute {
+                route: routeData
+                line.color: "#1A73E8"
+                line.width: 6
+                smooth: true
+            }
+        }
+
+        // 3. Ego Vehicle Location Puck
+        MapQuickItem {
+            id: vehiclePuck
+            coordinate: QtPositioning.coordinate(10.8854855, 76.9082626)
+            anchorPoint.x: sourceItem.width / 2
+            anchorPoint.y: sourceItem.height / 2
+            sourceItem: Rectangle {
+                width: 22; height: 22
+                color: "#1A73E8"
+                radius: 11
+                border.color: "white"
+                border.width: 3
+            }
+        }
+
+        // 4. Destination Marker (Visual Pin)
+        MapQuickItem {
+            id: destMarker
+            coordinate: QtPositioning.coordinate(messenger.destLat, messenger.destLon)
+            anchorPoint.x: sourceItem.width / 2
+            anchorPoint.y: sourceItem.height
+            visible: messenger.destLat !== 0.0 && messenger.destLon !== 0.0
+            sourceItem: Rectangle {
+                width: 20; height: 20
+                color: "#EF4444"
+                radius: 10
+                border.color: "white"
+                border.width: 2
+            }
         }
     }
 
-    function updateDisplay() {
-        const payload = {
-            left: document.getElementById('leftText').value,
-            Right: document.getElementById('rightText').value
-        };
-        fetch(url, { method: 'PATCH', body: JSON.stringify(payload) });
+    // 5. Watch for cloud destination updates and calculate route
+    Connections {
+        target: messenger
+        function onDestinationChanged() {
+            if (messenger.destLat !== 0.0 && messenger.destLon !== 0.0) {
+                routeQuery.clearWaypoints();
+                // Start: Current vehicle GPS position
+                routeQuery.addWaypoint(QtPositioning.coordinate(10.8854855, 76.9082626));
+                // End: Cloud-dispatched target
+                routeQuery.addWaypoint(QtPositioning.coordinate(messenger.destLat, messenger.destLon));
+                routeModel.update();
+            }
+        }
     }
-</script>
 
-</body>
-</html>
+    // ... rest of your buttons and overlays ...
+}
